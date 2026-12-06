@@ -71,12 +71,51 @@ async function startPlayer() {
 document.addEventListener("redt-language",syncLanguage);
 start.addEventListener("click",startPlayer);
 fullscreen.addEventListener("click",() => instance?.SetFullscreen(1));
-fetch("player.json").then(response => {
+      const opening = document.querySelector("#opening");
+      const film = opening.querySelector("video");
+      const score = new Audio("StreamingAssets/REDT-opening-theme.mp3");
+      score.loop = true;
+      score.volume = 0.68;
+      const musicGestures = new AbortController();
+      function startMusic() {
+        if (musicGestures.signal.aborted) return;
+        score.play().then(() => musicGestures.abort()).catch(() => {});
+      }
+      // Retry audible playback on a gesture if the browser blocks it on entry.
+      for (const event of ["pointerdown", "click", "keydown"]) {
+        document.addEventListener(event, startMusic, { capture:true, signal:musicGestures.signal });
+      }
+      window.addEventListener("redt-main-menu", () => {
+        musicGestures.abort();
+        score.pause();
+        score.removeAttribute("src");
+        score.load();
+      }, { once:true });
+
+      function enterLab() {
+        if (!opening.isConnected) return;
+        film.pause();
+        opening.remove();
+        if (config) startPlayer();
+      }
+      film.addEventListener("ended", enterLab);
+      film.addEventListener("error", enterLab);
+      document.querySelector("#film-skip").onclick = enterLab;
+      startMusic();
+      if (film.error || film.ended) enterLab();
+      else film.play().catch(error => {
+        if (error.name === "NotAllowedError") {
+          opening.addEventListener("click", () => film.play().catch(enterLab), { once:true });
+        } else if (error.name !== "AbortError") enterLab();
+      });
+
+fetch("player.json?v=a091081").then(response => {
   if (!response.ok) throw new Error("No build manifest");
   return response.json();
 }).then(manifest => {
   config = manifest;
   if (config.desktop) { desktop.href=config.desktop; desktop.hidden=false; }
-  start.hidden = !config.loaderUrl;
-  setMessage(config.loaderUrl ? "start" : "unavailable");
+  start.hidden = true;
+  if (config.loaderUrl && !opening.isConnected) startPlayer();
+  else if (!config.loaderUrl) setMessage("unavailable");
 }).catch(() => setMessage("unavailable"));
