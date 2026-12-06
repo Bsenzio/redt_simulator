@@ -1,133 +1,682 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore REDT, a Yamagata University research project connecting renewable energy experiments and digital twins.">
-  <title>REDT — Renewable Energy Digital Twins</title>
-  <link rel="icon" href="redt-logo.png">
-  <link rel="stylesheet" href="style.css?v=6">
-  <script defer src="site.js?v=3"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>REDT Simulator — Renewable Energy Digital Twins · Yamagata University</title>
+<meta name="description" content="REDT Simulator, a research tool from Yamagata University: physical models of solar, wind and thermoelectric systems tied to real weather records and to measurements from the REDT DataLogger.">
+<meta name="theme-color" content="#070d18">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Sans+JP:wght@300;400;500&family=Noto+Serif+JP:wght@400&display=swap" rel="stylesheet">
+<style>
+html,body{background:#070d18}
+:root{
+  --ink:#f6f3ec;--ink-2:rgba(246,243,236,.80);--ink-3:rgba(246,243,236,.58);
+  --line:rgba(255,255,255,.18);--glass:rgba(9,15,26,.42);--gold:#ffd27a;
+  --solar:#ffc740;--wind:#59e0ff;--seebeck:#ff7a52;
+  --ease:cubic-bezier(.22,1,.36,1);--pad:clamp(20px,4.4vw,64px);
+  --sans:"Inter","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Instrument Serif","Noto Serif JP",Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;overflow-x:clip;background:linear-gradient(#0e2547,#070d18) fixed}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;line-height:1.5;overflow-x:clip;min-height:100vh;text-align:center}
+::selection{background:rgba(255,210,122,.32)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(5,9,18,.55) 0,rgba(5,9,18,0) 22%),linear-gradient(0deg,rgba(5,9,18,.62) 0,rgba(5,9,18,0) 30%)}
+.grain{position:fixed;inset:-50%;z-index:60;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* glossy material */
+.glossy{position:relative;background:linear-gradient(165deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 42%,rgba(255,255,255,0) 60%),var(--glass);
+  border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -24px 40px rgba(0,0,0,.18),0 30px 60px -28px rgba(0,0,0,.6)}
+.glossy:before{content:"";position:absolute;left:2px;right:2px;top:2px;height:46%;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0));pointer-events:none;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
+
+/* navigation */
+.nav{position:fixed;z-index:50;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(14px,2.4vw,30px);padding:7px 8px 7px 18px;border-radius:99px;font-size:14px;font-weight:500;white-space:nowrap}
+.brand{display:flex;align-items:center}
+.brand img{height:36px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.nav ul{display:flex;gap:clamp(14px,2vw,26px);list-style:none;color:var(--ink-2)}
+.nav ul a{position:relative;padding:6px 0;transition:color .25s}
+.nav ul a:after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.nav ul a:hover{color:var(--ink)}.nav ul a:hover:after{transform:scaleX(1)}
+.lang{display:flex;padding:3px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;letter-spacing:.06em}
+.lang button{padding:4px 10px;border-radius:99px;color:var(--ink-3);transition:background .25s,color .25s}
+.lang button[aria-pressed=true]{background:var(--ink);color:#0a1220}
+.pill{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:99px;font-weight:600;color:#1a1306;background:linear-gradient(180deg,#fff6d8,#ffd27a);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -3px 6px rgba(190,120,20,.25),0 4px 14px rgba(255,190,80,.3);transition:transform .25s var(--ease),box-shadow .25s}
+.pill:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -3px 6px rgba(190,120,20,.25),0 8px 24px rgba(255,190,80,.45)}
+.pill:active{transform:scale(.97)}
+
+/* layout */
+main{position:relative;z-index:5}
+section{position:relative;padding:0 var(--pad)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+.label{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-2);text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.label:before,.label:after{content:"";width:28px;height:1px;background:rgba(255,255,255,.4)}
+html[lang=ja] .label{letter-spacing:.18em}
+.it{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold)}
+html[lang=ja] .it{font-style:normal}
+h1,h2,h3{font-weight:400}
+.h2{margin-top:20px;font-size:clamp(34px,4.8vw,70px);line-height:1;letter-spacing:-.04em;font-weight:300;max-width:18ch;text-shadow:0 12px 50px rgba(0,0,0,.35)}
+html[lang=ja] .h2{letter-spacing:-.005em;line-height:1.2;font-size:clamp(28px,4vw,56px);max-width:none}
+.lede{margin-top:20px;max-width:40rem;font-size:clamp(15.5px,1.25vw,18px);line-height:1.6;color:var(--ink-2);text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.head{display:flex;flex-direction:column;align-items:center;margin-bottom:clamp(40px,5vw,64px)}
+
+/* buttons */
+.cta-row{margin-top:30px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 10px 0 26px;border-radius:99px;font-weight:600;font-size:15px;transition:transform .3s var(--ease),box-shadow .3s,filter .3s}
+.btn .dot{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;transition:transform .35s var(--ease)}
+.btn .dot svg{width:15px;height:15px}
+.btn:hover .dot{transform:rotate(-45deg)}
+.btn:active{transform:scale(.97)}
+.btn.solid{color:#14100a;background:linear-gradient(180deg,#fffdf6 0,#f3ead4 55%,#e4d6b2);box-shadow:inset 0 1px 0 #fff,inset 0 -4px 8px rgba(120,90,30,.22),0 10px 30px rgba(0,0,0,.35)}
+.btn.solid .dot{background:linear-gradient(180deg,#26303f,#0a1220);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.solid:hover{box-shadow:inset 0 1px 0 #fff,inset 0 -4px 8px rgba(120,90,30,.22),0 14px 40px rgba(255,200,100,.35)}
+.btn.ghost{padding:0 26px;font-weight:500}
+.btn.ghost:hover{filter:brightness(1.25)}
+.chips{margin-top:26px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chips span{padding:6px 14px;border-radius:99px;font-size:12.5px;color:var(--ink-2);border:1px solid var(--line);background:rgba(9,15,26,.34);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);letter-spacing:.02em}
+
+/* hero */
+.hero{min-height:100svh;display:flex;align-items:center;padding-top:96px;padding-bottom:110px}
+.hero .logo{height:clamp(96px,17vh,170px);width:auto;filter:drop-shadow(0 10px 36px rgba(0,0,0,.45));margin-bottom:18px}
+.hero h1{margin-top:18px;font-size:clamp(40px,6.2vw,96px);line-height:1;letter-spacing:-.045em;font-weight:300;text-shadow:0 16px 60px rgba(0,0,0,.3)}
+html[lang=ja] .hero h1{letter-spacing:-.01em;line-height:1.14;font-size:clamp(32px,5.2vw,76px)}
+.hero h1 .it{font-size:1.04em;letter-spacing:-.03em}
+.hero .lede{max-width:44rem}
+
+/* modules */
+.modules{padding-top:clamp(90px,14vh,170px);padding-bottom:clamp(70px,10vh,120px)}
+.cards{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,28px);margin-top:clamp(70px,9vw,110px)}
+.card{--c:var(--solar);display:flex;flex-direction:column;align-items:center;padding:0 26px 28px;border-radius:30px;transition:transform .5s var(--ease),border-color .4s,box-shadow .4s}
+.card.wind{--c:var(--wind)}.card.seebeck{--c:var(--seebeck)}
+.card:hover{transform:translateY(-8px);border-color:color-mix(in srgb,var(--c) 65%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -24px 40px rgba(0,0,0,.18),0 40px 70px -26px color-mix(in srgb,var(--c) 40%,#000)}
+.orb{position:relative;width:170px;height:170px;margin-top:-62px;border-radius:50%;
+  background:radial-gradient(circle at 32% 22%,color-mix(in srgb,var(--c) 70%,#fff) 0,color-mix(in srgb,var(--c) 52%,#0a1220) 46%,color-mix(in srgb,var(--c) 22%,#050912) 100%);
+  box-shadow:inset 0 3px 8px rgba(255,255,255,.55),inset 0 -16px 30px rgba(0,0,0,.4),0 24px 40px -10px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.25)}
+.orb:before{content:"";position:absolute;left:14%;top:5%;width:72%;height:42%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,0));pointer-events:none;z-index:2}
+.orb img{position:absolute;left:50%;bottom:6px;height:150%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 12px 14px rgba(0,0,0,.5));transition:transform .6s var(--ease);z-index:1;max-width:none}
+.card:hover .orb img{transform:translateX(-50%) scale(1.06) translateY(-4px)}
+.card .kind{margin-top:26px;font-size:11.5px;letter-spacing:.24em;color:var(--c);font-weight:600;text-transform:uppercase}
+html[lang=ja] .card .kind{letter-spacing:.14em}
+.card h3{margin-top:10px;font-size:clamp(26px,2.3vw,34px);line-height:1.05;letter-spacing:-.03em}
+html[lang=ja] .card h3{letter-spacing:0}
+.card p{margin-top:14px;color:var(--ink-2);font-size:15.5px;line-height:1.55;max-width:30ch}
+.tags{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tags span{padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+
+/* how it works */
+.research{padding:clamp(70px,10vh,130px) clamp(20px,5vw,60px)}
+.mix{width:100%;max-width:760px;padding:30px clamp(20px,4vw,40px) 26px;border-radius:26px;text-align:left}
+.mix h3{font-size:20px;font-weight:500;letter-spacing:-.02em;margin-bottom:18px;text-align:center}
+.bar{display:grid;grid-template-columns:96px 1fr 48px;gap:14px;align-items:center;padding:6px 0;font-size:14px;color:var(--ink-2)}
+.bar b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bar .track{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar .track i{display:block;height:100%;width:var(--w);border-radius:99px;background:linear-gradient(90deg,var(--gold),#fff4cf)}
+.mix .cap{margin-top:16px;text-align:center;font-size:12px;color:var(--ink-2)}
+.steps.rl{display:flex;flex-wrap:wrap;justify-content:center}
+.steps.rl .step{flex:0 0 calc((100% - 2*clamp(14px,1.6vw,22px))/3)}
+.steps.rl .step{text-align:center}
+.steps.rl .step p{max-width:34ch}
+.pi{margin-top:clamp(28px,4vw,48px);padding:30px clamp(22px,4vw,44px);border-radius:26px;max-width:640px;text-align:center}
+.pi h3{margin-top:12px;font-family:var(--serif);font-size:30px;font-weight:400;letter-spacing:-.01em}
+.pi p{margin:8px auto 0;color:var(--ink-2);font-size:15px}
+.pi .tag{display:inline-block;padding:5px 12px;border-radius:99px;border:1px solid var(--line);font-size:11.5px;letter-spacing:.16em;color:var(--ink-2)}
+.pi .sub{font-size:14px;max-width:48ch}
+@media(max-width:1000px){.steps.rl .step{flex-basis:calc((100% - clamp(14px,1.6vw,22px))/2)}}
+@media(max-width:620px){.steps.rl .step{flex-basis:100%}.bar{grid-template-columns:80px 1fr 42px;gap:10px}}
+.how{padding-top:clamp(70px,10vh,130px);padding-bottom:clamp(70px,10vh,130px)}
+.steps{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,1.6vw,22px)}
+.step{padding:30px 22px 32px;border-radius:26px}
+.step .n{font-family:var(--serif);font-style:italic;font-size:44px;line-height:1;color:var(--gold)}
+.step h3{margin-top:22px;font-size:21px;letter-spacing:-.02em;font-weight:500}
+.step p{margin:10px auto 0;color:var(--ink-2);font-size:15px;max-width:26ch}
+
+/* data logger */
+.logger{padding-top:clamp(70px,10vh,130px);padding-bottom:clamp(70px,10vh,130px)}
+.flow{margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,28px)}
+.node{padding:16px 24px;border-radius:20px;font-weight:600;font-size:15px;min-width:170px}
+.node small{display:block;margin-top:2px;font-weight:400;font-size:12.5px;color:var(--ink-3)}
+.wire{position:relative;flex:0 1 190px;height:2px;background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,210,122,.8),rgba(255,255,255,.1))}
+.wire:after{content:"";position:absolute;top:-3px;left:0;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold);animation:packet 2.4s linear infinite}
+.wire span{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-size:11px;letter-spacing:.16em;color:var(--ink-2);white-space:nowrap}
+@keyframes packet{from{left:0;opacity:0}15%{opacity:1}85%{opacity:1}to{left:calc(100% - 8px);opacity:0}}
+.readout{margin-top:44px;width:100%;max-width:880px;padding:26px 26px 20px;border-radius:30px}
+.readout .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.tile{padding:16px 6px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.tile b{display:block;font-size:clamp(20px,2.3vw,30px);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile small{display:block;margin-top:6px;font-size:11.5px;letter-spacing:.05em;color:var(--ink-3)}
+.tile i{font-style:normal;font-size:.55em;color:var(--ink-3);margin-left:3px;letter-spacing:0}
+.readout .cap{margin-top:16px;font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;justify-content:center;gap:10px}
+.readout .cap:before{content:"";width:7px;height:7px;border-radius:50%;background:#7bf0a6;box-shadow:0 0 0 4px rgba(123,240,166,.18)}
+
+/* versions */
+.versions{padding-top:clamp(70px,10vh,130px);padding-bottom:clamp(70px,10vh,130px)}
+.vers{width:100%;max-width:1120px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,28px)}
+.ver{display:flex;flex-direction:column;align-items:center;padding:34px 30px 32px;border-radius:30px}
+.ver .tag{padding:5px 12px;border-radius:99px;border:1px solid var(--line);font-size:11.5px;letter-spacing:.16em;color:var(--ink-2)}
+.ver h3{margin-top:18px;font-size:28px;letter-spacing:-.03em}
+.ver p{margin:12px auto 0;max-width:34ch;color:var(--ink-2);font-size:15.5px}
+.ver .cta-row{margin-top:auto;padding-top:26px}
+
+/* launch */
+.launch{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-top:100px;padding-bottom:40px}
+.launch .logo{height:clamp(90px,16vh,150px);width:auto;filter:drop-shadow(0 10px 36px rgba(0,0,0,.5));margin-bottom:10px}
+.launch .h2{font-size:clamp(54px,9vw,150px);line-height:.92;letter-spacing:-.05em;max-width:none}
+html[lang=ja] .launch .h2{font-size:clamp(40px,7.2vw,110px);line-height:1.1}
+footer{margin-top:auto;padding-top:80px;width:100%;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:12.5px;color:var(--ink-3);letter-spacing:.04em;text-shadow:0 2px 12px rgba(0,0,0,.55)}
+footer b{color:var(--ink-2);font-weight:500;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+
+/* scene clock */
+.clock{position:fixed;z-index:40;right:max(18px,calc((100vw - 1180px)/4 - 10px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:14px;font-size:10.5px;letter-spacing:.18em;color:var(--ink-2);font-variant-numeric:tabular-nums;text-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none}
+.clock b{font-weight:600;color:var(--ink);font-size:12px;letter-spacing:.1em}
+.clock .bar{position:relative;width:2px;height:150px;background:rgba(255,255,255,.22);border-radius:2px}
+.clock .bar i{position:absolute;left:0;top:0;width:100%;height:100%;background:var(--gold);transform-origin:top;transform:scaleY(var(--p,0));border-radius:2px}
+.clock .bar u{position:absolute;left:50%;top:calc(var(--p,0)*100%);width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px rgba(255,210,122,.8)}
+.clock .cap{writing-mode:vertical-rl;text-transform:uppercase;opacity:.8}
+@media (max-width:1280px){
+  .clock{top:auto;bottom:max(16px,env(safe-area-inset-bottom));right:16px;transform:none;flex-direction:row;padding:8px 14px;border-radius:99px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .clock .bar{width:56px;height:2px}.clock .bar i{transform-origin:left;transform:scaleX(var(--p,0))}
+  .clock .bar u{top:50%;left:calc(var(--p,0)*100%)}.clock .cap{display:none}
+}
+
+/* motion */
+.js .rise{opacity:0;transform:translateY(26px);filter:blur(8px)}
+.js .rise.in{opacity:1;transform:none;filter:none;transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease);transition-delay:var(--d,0s)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .rise{opacity:1;transform:none;filter:none}.wire:after{animation:none;left:50%}}
+
+@media (max-width:980px){
+  .cards{grid-template-columns:1fr;max-width:460px;gap:90px;margin-top:90px}
+  .steps{grid-template-columns:1fr 1fr}
+  .vers{grid-template-columns:1fr;max-width:480px}
+  .readout .grid{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:760px){
+  .nav ul{display:none}
+  .nav{padding-left:14px;gap:10px;max-width:calc(100vw - 24px)}
+  .brand img{height:30px}
+  .hero{padding-top:104px;padding-bottom:120px}
+  .btn{height:52px}
+  .steps{grid-template-columns:1fr}
+  .flow{flex-direction:column;gap:30px}
+  .wire{flex:none;width:2px;height:54px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,210,122,.8),rgba(255,255,255,.1))}
+  .wire:after{left:-3px;top:0;animation:packetv 2.4s linear infinite}
+  .wire span{left:16px;top:50%;transform:translateY(-50%)}
+  @keyframes packetv{from{top:0;opacity:0}15%{opacity:1}85%{opacity:1}to{top:calc(100% - 8px);opacity:0}}
+  footer{padding-top:60px}
+}
+@media (max-width:760px){.clock{display:none}}
+@media (max-width:430px){.label:before,.label:after{display:none}.nav .pill{padding:0 14px}.lang button{padding:4px 8px}}
+</style>
 </head>
 <body>
-  <a class="skip" href="#main" data-t="skip">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./" aria-label="REDT"><img src="redt-logo.png" alt="" width="76" height="42"><span>REDT<small data-t="brandName">Renewable Energy Digital Twins</small></span></a>
-      <nav aria-label="Main navigation">
-        <a href="#research" data-t="research">Research</a>
-        <a href="#energy" data-t="energy">Energy systems</a>
-        <a href="#simulator" data-t="simulator">Simulator</a>
-      </nav>
-      <div class="language" role="group" aria-label="Language">
-        <button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ja" aria-pressed="false" lang="ja">日本語</button>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="scrim" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav glossy" id="top">
+  <a class="brand" href="#top" aria-label="REDT"><img src="assets/logo.png" alt="REDT" width="746" height="350"></a>
+  <ul>
+    <li><a href="#modules" data-i18n="nav1">Simulator</a></li>
+    <li><a href="#research" data-i18n="nav4">Research</a></li>
+    <li><a href="#logger" data-i18n="nav2">DataLogger</a></li>
+    <li><a href="#versions" data-i18n="nav3">Versions</a></li>
+  </ul>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+  </div>
+  <a class="pill" href="play.html" data-i18n="navgo">Launch</a>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="wrap">
+      <img class="logo rise" style="--d:.05s" src="assets/logo.png" alt="REDT — Renewable Energy Digital Twins" width="746" height="350">
+      <p class="label rise" style="--d:.15s" data-i18n="eyebrow">Yamagata University · Research</p>
+      <h1 class="rise" style="--d:.25s" data-i18n="h1">Renewable Energy<br><em class="it">Digital Twins</em></h1>
+      <p class="lede rise" style="--d:.4s" data-i18n="sub">x</p>
+      <div class="cta-row rise" style="--d:.52s">
+        <a class="btn solid" href="play.html"><span data-i18n="cta1">Launch web simulator</span><span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h12M9 3l5 5-5 5"/></svg></span></a>
+        <a class="btn ghost glossy" href="https://github.com/Bsenzio/redt_simulator/releases/download/datalogger-v0.1/REDT-DataLogger-v0.1-Windows.zip"><span data-i18n="cta2">Download for Windows</span></a>
+      </div>
+      <div class="chips rise" style="--d:.62s"><span data-i18n="c1">Version 0.1</span><span data-i18n="c2">Web · no install</span><span data-i18n="c3">DataLogger · Signal Studio</span><span data-i18n="c4">EN · 日本語</span></div>
+    </div>
+  </section>
+
+  <section class="modules" id="modules">
+    <div class="wrap">
+      <div class="head">
+        <p class="label rise" data-i18n="s2l">The simulator</p>
+        <h2 class="h2 rise" data-i18n="s2h">One simulator, <em class="it">three energy systems.</em></h2>
+        <p class="lede rise" data-i18n="s2s">x</p>
+      </div>
+      <div class="cards">
+        <article class="card glossy solar rise" style="--d:0.0s">
+          <div class="orb"><img src="assets/solar.png" alt="Sombrero, the cactus mascot of the Solar PV module, holding a solar panel" width="316" height="446"></div>
+          <p class="kind" data-i18n="solark">x</p>
+          <h3 data-i18n="m1">x</h3>
+          <p data-i18n="m1d">x</p>
+          <div class="tags"><span data-i18n="m1t1">x</span><span data-i18n="m1t2">x</span><span data-i18n="m1t3">x</span></div>
+        </article>
+        <article class="card glossy wind rise" style="--d:0.1s">
+          <div class="orb"><img src="assets/wind.png" alt="Palmy, the palm tree mascot of the wind module, holding a small wind turbine" width="348" height="420"></div>
+          <p class="kind" data-i18n="windk">x</p>
+          <h3 data-i18n="m2">x</h3>
+          <p data-i18n="m2d">x</p>
+          <div class="tags"><span data-i18n="m2t1">x</span><span data-i18n="m2t2">x</span><span data-i18n="m2t3">x</span></div>
+        </article>
+        <article class="card glossy seebeck rise" style="--d:0.2s">
+          <div class="orb"><img src="assets/thermal.png" alt="Becky, the fir tree mascot of the Seebeck module, holding thermoelectric generators" width="336" height="450"></div>
+          <p class="kind" data-i18n="seebeckk">x</p>
+          <h3 data-i18n="m3">x</h3>
+          <p data-i18n="m3d">x</p>
+          <div class="tags"><span data-i18n="m3t1">x</span><span data-i18n="m3t2">x</span><span data-i18n="m3t3">x</span></div>
+        </article>
       </div>
     </div>
-  </header>
-  <main id="main">
-    <section class="hero">
-      <div class="weather-art" aria-hidden="true"><span></span></div>
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="dot"></span><span data-t="institution">Yamagata University (Asharif Laboratory)</span></p>
-          <h1 data-t="title">Renewable Energy<br>Digital Twins</h1>
-          <p class="intro" data-t="intro">Explore how sunlight, wind, and temperature differences can power distributed systems. REDT connects physical experiments with digital models so researchers can replay measurements and study operating conditions.</p>
-          <div class="actions"><a class="button primary" href="#simulator" data-t="solarAction">Explore the solar simulator</a><a class="button secondary" href="#energy" data-t="systemsAction">Meet the energy systems <span aria-hidden="true">↘</span></a></div>
-        </div>
-        <figure class="hero-visual">
-          <img class="hero-land" src="solar-landscape.webp" alt="" width="1000" height="380">
-          <div class="hero-logo"><img src="redt-logo.png" alt="REDT logo" width="290" height="140"></div>
-          <figcaption><span>01 / 03</span><span data-t="heroCaption">FROM FIELD MEASUREMENT TO SIMULATION</span></figcaption>
-        </figure>
+  </section>
+
+  <section class="how" id="about">
+    <div class="wrap">
+      <div class="head">
+        <p class="label rise" data-i18n="s3l">How it works</p>
+        <h2 class="h2 rise" data-i18n="s3h">From weather and wires <em class="it">to the watt.</em></h2>
       </div>
-    </section>
-    <section class="research section" id="research">
-      <div class="wrap">
-        <p class="eyebrow"><span class="index">01</span> <span data-t="research">Research</span></p>
-        <h2 data-t="researchTitle">A bridge between experiments and models</h2>
-        <p class="section-intro" data-t="researchCopy">Follow a measurement from the physical twin to the simulator, then compare the virtual response with the original readings.</p>
-        <div class="flow-top"><span data-t="flowLabel">REDT DATA FLOW</span><button type="button" class="motion-button" id="flow-motion" data-t="pauseMotion" hidden>Pause motion</button></div>
-        <ol class="workflow">
-          <li>
-            <article class="flow-card">
-              <p class="flow-step"><span>01</span><span data-t="flowMeasure">Measure</span></p>
-              <div class="flow-media instrument">
-                <img src="workflow-device.webp" alt="Physical REDT device with a solar panel, sensors and antenna" data-alt="physicalAlt" width="760" height="707" loading="lazy">
-              </div>
-              <h3 data-t="physicalTitle">Physical twin</h3><p data-t="physicalCopy">The instrument measures light, temperature and electrical output, then sends readings to the local logger.</p>
-              <p class="flow-tag" data-t="physicalTag">Sensor readings</p>
-            </article>
-          </li>
-          <li>
-            <article class="flow-card">
-              <p class="flow-step"><span>02</span><span data-t="flowLog">Log</span></p>
-              <div class="flow-media"><img src="workflow-logger.webp" alt="REDT Data Logger interface" data-alt="loggerAlt" width="800" height="770" loading="lazy"></div>
-              <h3>REDT Data Logger</h3><p data-t="loggerCopy">The logger runs on a local Windows server. It receives and records timestamped measurements as CSV and JSONL.</p>
-              <p class="flow-tag" data-t="loggerTag">Local server · CSV / JSONL</p>
-            </article>
-          </li>
-          <li>
-            <article class="flow-card">
-              <p class="flow-step"><span>03</span><span data-t="flowModel">Model</span></p>
-              <div class="flow-media"><img src="workflow-studio.webp" alt="REDT Signal Studio showing a fit over measured light data" data-alt="studioAlt" width="800" height="736" loading="lazy"></div>
-              <h3>REDT Signal Studio</h3><p data-t="studioCopy">Analyze the measured time series, fit a model and export observed or synthetic series for the simulator.</p>
-              <p class="flow-tag" data-t="studioTag">Analysis · scenario CSV</p>
-            </article>
-          </li>
-          <li>
-            <article class="flow-card">
-              <p class="flow-step"><span>04</span><span data-t="flowCompare">Compare</span></p>
-              <div class="flow-media"><img src="workflow-simulator.webp" alt="Virtual solar test site in the REDT simulator" data-alt="simulatorAlt" width="1050" height="586" loading="lazy"></div>
-              <h3 data-t="virtualTitle">Virtual twin</h3><p data-t="virtualCopy">Load a scenario in the simulator and compare the virtual response with the physical twin under matching conditions.</p>
-              <p class="flow-tag" data-t="virtualTag">Measured ↔ simulated</p>
-            </article>
-          </li>
-        </ol>
-        <div class="flow-feedback"><span class="feedback-icon" aria-hidden="true">↶</span><div><h3 data-t="feedbackTitle">Use the comparison to refine the model</h3><p data-t="feedbackCopy">Bring simulation results back to Signal Studio for comparison with the measured series. Differences help guide the next model or experiment.</p></div></div>
-        <div class="flow-actions">
-          <a class="button primary" href="https://github.com/Bsenzio/redt_simulator/releases/download/datalogger-v0.1/REDT-DataLogger-v0.1-Windows.zip" data-t="loggerDownload">Download Data Logger v0.1 · Windows ZIP ↓</a>
-          <a class="button primary" href="https://github.com/Bsenzio/redt_simulator/releases/download/signal-studio-v1.13/REDT-Signal-Studio-v1.13-Windows.zip" data-t="studioDownload">Download Signal Studio v1.13 · Windows ZIP ↓</a>
-          <a class="button flow-link" href="play.html" data-t="launchButton">Open REDT simulator ↗</a>
-        </div>
+      <div class="steps">
+        <div class="step glossy rise" style="--d:0s"><div class="n">01</div><h3 data-i18n="p1">x</h3><p data-i18n="p1d">x</p></div>
+        <div class="step glossy rise" style="--d:.08s"><div class="n">02</div><h3 data-i18n="p2">x</h3><p data-i18n="p2d">x</p></div>
+        <div class="step glossy rise" style="--d:.16s"><div class="n">03</div><h3 data-i18n="p3">x</h3><p data-i18n="p3d">x</p></div>
+        <div class="step glossy rise" style="--d:.24s"><div class="n">04</div><h3 data-i18n="p4">x</h3><p data-i18n="p4d">x</p></div>
       </div>
-    </section>
-    <section class="energy-section" id="energy">
-      <div class="wrap section">
-        <p class="eyebrow"><span class="index">02</span> <span data-t="energy">Energy systems</span></p>
-        <h2 data-t="energyTitle">Three ways to harvest energy</h2>
-        <div id="energy-carousel" class="carousel" aria-roledescription="carousel" aria-label="Energy systems" tabindex="0">
-          <div class="slide-image"><img id="mascot" src="solar.webp" alt="REDT solar mascot carrying a photovoltaic panel" width="640" height="590"><span id="slide-index" aria-hidden="true">01 / 03</span><img class="system-mark" id="system-mark" src="solar-mark.webp" alt="" width="140" height="89" loading="lazy"></div>
-          <article class="slide-copy" aria-live="polite" aria-atomic="true">
-            <p id="slide-status" class="pill">SOLAR SIMULATOR AVAILABLE</p>
-            <h3 id="slide-title">Solar photovoltaics</h3>
-            <p id="slide-description">Photovoltaic cells convert sunlight into electricity. In REDT, irradiance, shade and panel temperature can be compared with electrical behavior.</p>
-            <p class="example-label" data-t="example">RESEARCH EXAMPLE</p>
-            <p id="slide-example">A panel array digital twin with adjustable clouds, tilt and series connections.</p>
-          </article>
-        </div>
-        <div class="carousel-controls">
-          <div class="dots" role="group" aria-label="Choose an energy system">
-            <button type="button" data-slide="0" aria-pressed="true">01 <span data-t="solar">Solar</span></button>
-            <button type="button" data-slide="1" aria-pressed="false">02 <span data-t="wind">Wind</span></button>
-            <button type="button" data-slide="2" aria-pressed="false">03 <span data-t="heat">Thermoelectric</span></button>
-          </div>
-          <div class="arrows"><button id="previous" type="button" aria-label="Previous slide">←</button><button id="next" type="button" aria-label="Next slide">→</button></div>
-        </div>
+    </div>
+  </section>
+
+  <section class="research" id="research">
+    <div class="wrap">
+      <div class="head">
+        <p class="label rise" data-i18n="sr_l">Research</p>
+        <h2 class="h2 rise" data-i18n="sr_h">x</h2>
+        <p class="lede rise" data-i18n="sr_s">x</p>
       </div>
-    </section>
-    <section class="wrap section" id="simulator">
-      <p class="eyebrow"><span class="index">03</span> <span data-t="simulator">Simulator</span></p>
-      <div class="launch">
-        <div><p class="pill" data-t="available">AVAILABLE MODULE</p><h2 data-t="launchTitle">Enter the solar lab</h2>
-          <p data-t="launchCopy">Switch between the physical twin and a virtual solar field. Adjust the weather and the panel layout, inspect a single unit, and compare time-series plots.</p>
-          <a href="play.html" class="button primary" data-t="launchButton">Open REDT simulator <span aria-hidden="true">↗</span></a>
-          <p class="planned" data-t="roadmap">Solar, small wind turbine and Seebeck effect modules are all available.</p>
-        </div>
-        <div class="sim-picture"><img src="workflow-simulator.webp" width="1050" height="586" alt="" loading="lazy"><span data-t="simLabel">SOLAR PV / DIGITAL TWIN</span></div>
+      <div class="mix glossy rise">
+        <h3 data-i18n="mix_t">x</h3>
+        <div class="bar"><span data-i18n="mx1">x</span><div class="track"><i style="--w:57%"></i></div><b>57%</b></div><div class="bar"><span data-i18n="mx2">x</span><div class="track"><i style="--w:11%"></i></div><b>11%</b></div><div class="bar"><span data-i18n="mx3">x</span><div class="track"><i style="--w:10%"></i></div><b>10%</b></div><div class="bar"><span data-i18n="mx4">x</span><div class="track"><i style="--w:8%"></i></div><b>8%</b></div><div class="bar"><span data-i18n="mx5">x</span><div class="track"><i style="--w:6%"></i></div><b>6%</b></div><div class="bar"><span data-i18n="mx6">x</span><div class="track"><i style="--w:1%"></i></div><b>1%</b></div><div class="bar"><span data-i18n="mx7">x</span><div class="track"><i style="--w:0.5%"></i></div><b><1%</b></div>
+        <p class="cap"><span data-i18n="mxs">x</span> · <span data-i18n="mix_src">x</span></p>
       </div>
-      <figure class="research-example"><img src="snow-station.webp" alt="Concept illustration of a thermoelectric bicycle charging station in snow" width="700" height="400" loading="lazy"><figcaption><h3 data-t="snowTitle">Designing for snowy regions</h3><p data-t="snowCopy">The presentation proposes a snow-assisted thermoelectric charging station. A temperature difference can generate electricity through the Seebeck effect.</p></figcaption></figure>
-    </section>
-  </main>
-  <footer><div class="wrap footer-inner"><div class="university"><img src="yamagata-mark.webp" alt="" width="48" height="48" loading="lazy"><span data-t="institution">Yamagata University (Asharif Laboratory)</span></div><p data-t="credit">Illustrations and research concepts from the REDT project presentation.</p><a href="https://github.com/Bsenzio/redt_simulator" data-t="source">Site repository ↗</a></div></footer>
+      <div class="head" style="margin-top:clamp(56px,7vw,90px)">
+        <p class="label rise" data-i18n="rl_l">x</p>
+        <h2 class="h2 rise" data-i18n="rl_h">x</h2>
+      </div>
+      <div class="steps rl"><div class="step glossy rise" style="--d:0.00s"><div class="n">01</div><h3 data-i18n="q1">x</h3><p data-i18n="q1d">x</p></div><div class="step glossy rise" style="--d:0.06s"><div class="n">02</div><h3 data-i18n="q2">x</h3><p data-i18n="q2d">x</p></div><div class="step glossy rise" style="--d:0.12s"><div class="n">03</div><h3 data-i18n="q3">x</h3><p data-i18n="q3d">x</p></div><div class="step glossy rise" style="--d:0.18s"><div class="n">04</div><h3 data-i18n="q4">x</h3><p data-i18n="q4d">x</p></div><div class="step glossy rise" style="--d:0.24s"><div class="n">05</div><h3 data-i18n="q5">x</h3><p data-i18n="q5d">x</p></div></div>
+      <div class="pi glossy rise"><span class="tag" data-i18n="pi_t">x</span><h3 data-i18n="pi_n">x</h3><p data-i18n="pi_r">x</p><p class="sub" data-i18n="pi_d">x</p></div>
+    </div>
+  </section>
+
+  <section class="logger" id="logger">
+    <div class="wrap">
+      <div class="head">
+        <p class="label rise" data-i18n="s4l">REDT DataLogger</p>
+        <h2 class="h2 rise" data-i18n="s4h">The hardware that <em class="it">keeps the model honest.</em></h2>
+        <p class="lede rise" data-i18n="s4s">x</p>
+      </div>
+      <div class="flow rise">
+        <div class="node glossy"><span data-i18n="n1">REDT DataLogger</span><small data-i18n="n1s">field hardware</small></div>
+        <div class="wire"><span data-i18n="wire">UDP · JSON</span></div>
+        <div class="node glossy"><span data-i18n="n2">REDT Simulator</span><small data-i18n="n2s">Physical Twin</small></div>
+      </div>
+      <div class="readout glossy rise" role="img" aria-label="Sample DataLogger readout">
+        <div class="grid">
+          <div class="tile"><b id="rV">3.24</b><small data-i18n="r1">Voltage · V</small></div>
+          <div class="tile"><b id="rI">-50.5</b><small data-i18n="r2">Current · mA</small></div>
+          <div class="tile"><b id="rP">164</b><small data-i18n="r3">Power · mW</small></div>
+          <div class="tile"><b id="rT">18.6</b><small data-i18n="r4">Temp · °C</small></div>
+          <div class="tile"><b id="rR">-106</b><small data-i18n="r5">RSSI · dBm</small></div>
+          <div class="tile"><b id="rS">5.5</b><small data-i18n="r6">SNR · dB</small></div>
+        </div>
+        <p class="cap" data-i18n="rcap">Replay of a recorded DataLogger sample</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="versions" id="versions">
+    <div class="wrap">
+      <div class="head">
+        <p class="label rise" data-i18n="s5l">x</p>
+        <h2 class="h2 rise" data-i18n="s5h">x</h2>
+      </div>
+      <div class="vers">
+        <article class="ver glossy rise" style="--d:0s">
+          <span class="tag" data-i18n="v1t">WEB · v0.19</span>
+          <h3 data-i18n="v1">Simulator</h3>
+          <p data-i18n="v1d">x</p>
+          <div class="cta-row"><a class="btn solid" href="play.html"><span data-i18n="cta1">x</span><span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h12M9 3l5 5-5 5"/></svg></span></a></div>
+        </article>
+        <article class="ver glossy rise" style="--d:0.1s">
+          <span class="tag" data-i18n="v2t">WINDOWS · v0.1</span>
+          <h3 data-i18n="v2">DataLogger</h3>
+          <p data-i18n="v2d">x</p>
+          <div class="cta-row"><a class="btn solid" href="https://github.com/Bsenzio/redt_simulator/releases/download/datalogger-v0.1/REDT-DataLogger-v0.1-Windows.zip"><span data-i18n="dl">x</span><span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4 7.5 8 11.5l4-4M3 14h10"/></svg></span></a></div>
+        </article>
+        <article class="ver glossy rise" style="--d:0.2s">
+          <span class="tag" data-i18n="v3t">WINDOWS · v1.13</span>
+          <h3 data-i18n="v3">Signal Studio</h3>
+          <p data-i18n="v3d">x</p>
+          <div class="cta-row"><a class="btn solid" href="https://github.com/Bsenzio/redt_simulator/releases/download/signal-studio-v1.13/REDT-Signal-Studio-v1.13-Windows.zip"><span data-i18n="ss">x</span><span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4 7.5 8 11.5l4-4M3 14h10"/></svg></span></a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="launch" id="launch">
+    <div class="wrap">
+      <img class="logo rise" src="assets/logo.png" alt="" width="746" height="350">
+      <h2 class="h2 rise" data-i18n="s6h">Open <em class="it">the lab.</em></h2>
+      <p class="lede rise" data-i18n="s6s">x</p>
+      <div class="cta-row rise">
+        <a class="btn solid" href="play.html"><span data-i18n="cta1">Launch web simulator</span><span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h12M9 3l5 5-5 5"/></svg></span></a>
+      </div>
+    </div>
+    <footer>
+      <b data-i18n="f1">Yamagata University</b>
+      <a href="https://github.com/Bsenzio/redt_simulator" style="color:inherit">GitHub</a><span data-i18n="f2">REDT Simulator · Renewable Energy Digital Twins · v0.1</span>
+    </footer>
+  </section>
+</main>
+
+<div class="clock" aria-hidden="true">
+  <b id="hh">06:40</b><span class="bar"><i></i><u></u></span><span class="cap" data-i18n="clock">Scroll moves the sun</span>
+</div>
+
+<script>
+document.documentElement.classList.add('js');
+const SAMPLES=[[3.24, -50.5, 164.0, 18.56, -106.0, 5.5], [3.24, -50.6, 164.0, 18.56, -111.0, 2.5], [3.24, -51.6, 164.0, 18.56, -105.0, 6.0], [3.24, -51.4, 168.0, 18.56, -107.0, 5.5], [3.24, -51.6, 168.0, 18.56, -106.0, 5.5], [3.24, -51.8, 164.0, 18.56, -106.0, 5.25], [3.24, -51.7, 160.0, 18.56, -107.0, 5.25], [3.24, -50.5, 164.0, 18.56, -107.0, 5.25], [3.24, -53.4, 174.0, 18.62, -113.0, 1.25], [3.24, -51.3, 164.0, 18.75, -108.0, 4.75], [3.24, -50.3, 164.0, 18.69, -108.0, 4.0], [3.24, -51.6, 164.0, 18.69, -110.0, 3.75], [3.24, -51.7, 168.0, 18.69, -109.0, 4.0], [3.24, -50.7, 164.0, 18.69, -106.0, 5.5], [3.24, -50.5, 164.0, 18.75, -106.0, 5.5], [3.24, -50.3, 164.0, 18.75, -108.0, 4.25], [3.24, -51.4, 164.0, 18.62, -109.0, 4.0], [3.24, -51.7, 160.0, 18.62, -110.0, 3.0], [3.24, -50.8, 164.0, 18.69, -113.0, 0.5], [3.24, -50.8, 164.0, 18.62, -110.0, 3.5], [3.24, -51.7, 168.0, 18.62, -112.0, 1.5], [3.24, -50.6, 164.0, 18.69, -122.0, -9.0], [3.24, -53.4, 174.0, 18.69, -109.0, 4.0], [3.24, -50.4, 164.0, 18.75, -113.0, 0.75], [3.24, -51.7, 168.0, 18.75, -109.0, 4.0], [3.24, -50.7, 164.0, 18.75, -107.0, 5.5], [3.24, -50.9, 164.0, 18.81, -111.0, 2.0], [3.24, -50.0, 164.0, 18.81, -111.0, 2.75], [3.24, -50.6, 164.0, 18.87, -109.0, 4.0], [3.24, -50.6, 164.0, 18.81, -107.0, 5.5], [3.24, -50.6, 164.0, 18.81, -106.0, 5.25], [3.24, -51.7, 168.0, 18.81, -106.0, 5.25], [3.24, -51.4, 160.0, 18.75, -106.0, 5.5]];
+const T9={"en": {"nav1": "Simulator", "nav2": "DataLogger", "nav3": "Versions", "navgo": "Launch", "eyebrow": "Yamagata University · Research", "h1": "Renewable Energy<br><em class=\"it\">Digital Twins</em>", "sub": "REDT Simulator is a research tool from Yamagata University. It couples physical models of solar, wind and thermoelectric systems with real weather records and with measurements from the REDT DataLogger, so a model can be checked against the machine it describes.", "cta1": "Launch web simulator", "cta2": "Download DataLogger", "c1": "Version 0.19", "c2": "Web · no install", "c3": "DataLogger · Signal Studio", "c4": "EN · 日本語", "s2l": "The simulator", "s2h": "One simulator, <em class=\"it\">three energy systems.</em>", "s2s": "Pick a module inside the simulator. Each one has its own physical model, its own weather scenarios and its own guide.", "solark": "Module 01", "windk": "Module 02", "seebeckk": "Module 03", "m1": "Solar PV", "m1d": "Tilt, arrange and run a photovoltaic field under recorded weather, with a Physical Twin plotting the real array beside the model.", "m1t1": "Photovoltaic lab", "m1t2": "Solar field", "m1t3": "Physical Twin", "m2": "Small wind turbine", "m2d": "Change the wind and the electrical load, then watch the rotor respond. Driven by recorded winds from Okinawa.", "m2t1": "Rotor dynamics", "m2t2": "Wind and load", "m2t3": "Okinawa records", "m3": "Seebeck effect", "m3d": "Watch three heated roofs fight the snow, and compare how their controllers turn heat into electricity.", "m3t1": "Snowy rooftops", "m3t2": "Thermoelectric", "m3t3": "Yamagata records", "s3l": "How it works", "s3h": "From weather and wires <em class=\"it\">to the watt.</em>", "p1": "Real weather", "p1d": "Hourly ERA5 reanalysis from Open-Meteo, including 2 m temperature, 10 m wind and snowfall.", "p2": "Physical models", "p2d": "Photovoltaic output, rotor dynamics and thermoelectric heating, computed live.", "p3": "Real measurements", "p3d": "The REDT DataLogger records a real system and feeds the simulator's Physical Twin.", "p4": "Compare", "p4d": "Model and measurement are plotted together, so differences are easy to see.", "s4l": "REDT DataLogger", "s4h": "The hardware that <em class=\"it\">keeps the model honest.</em>", "s4s": "The DataLogger measures a real system: illuminance, two temperatures, voltage, current and power, plus the quality of its radio link. Its records reach the simulator as JSON packets, and Signal Studio helps turn them into scenarios.", "n1": "REDT DataLogger", "n1s": "field hardware", "wire": "UDP · JSON", "n2": "REDT Simulator", "n2s": "Physical Twin", "r1": "Voltage · V", "r2": "Current · mA", "r3": "Power · mW", "r4": "Temp · °C", "r5": "RSSI · dBm", "r6": "SNR · dB", "rcap": "Replay of a recorded DataLogger sample", "s5l": "Simulator and tools", "s5h": "Run it online, <em class=\"it\">measure and analyze on Windows.</em>", "v1t": "WEB · v0.19", "v1": "Simulator", "v1d": "Runs in the browser with nothing to install. It replays recorded DataLogger files (JSON or JSONL); live UDP is not available in a browser.", "v2t": "WINDOWS · v0.1", "v2": "DataLogger", "v2d": "Runs on a local Windows server, receives the field hardware's UDP packets (port 5005 by default) and records them as timestamped CSV and JSONL.", "s6h": "Open <em class=\"it\">the lab.</em>", "s6s": "Choose a module, press play, and compare the model with the machine.", "f1": "Yamagata University", "f2": "REDT Simulator · Renewable Energy Digital Twins · v0.19", "clock": "Scroll moves the sun", "title": "REDT Simulator — Renewable Energy Digital Twins · Yamagata University", "nav4": "Research", "sr_l": "Research", "sr_h": "Why renewable energy <em class=\"it\">needs digital twins.</em>", "sr_s": "Japan still generates about 70% of its electricity from conventional sources. Reaching carbon neutrality by 2050 means growing small, distributed systems built on natural resources, and testing them before they are built.", "mix_t": "Japan's electricity mix, FY2024", "mix_src": "Source: Institute for Sustainable Energy Policies (ISEP)", "mx1": "Thermal", "mx2": "Solar", "mx3": "Hydro", "mx4": "Nuclear", "mx5": "Biomass", "mx6": "Wind", "mx7": "Geothermal", "mxs": "Natural resources together: about 30%", "rl_l": "Research lines", "rl_h": "What the lab is <em class=\"it\">working on.</em>", "q1": "Small wind dynamics", "q1d": "Low rotor inertia makes small turbines hard to keep stable between cut-in and cut-out. We study pitch-angle control against over-speed and a contactless eddy-current brake.", "q2": "Thermoelectric e-bike charging", "q2d": "A lightweight, fast-charging station for snowy regions such as Yamagata that makes power from temperature differences, for campuses, tourist sites and mountain towns.", "q3": "Heat-recovery snow melting", "q3d": "Melts snow locally rather than everywhere, using vehicle exhaust heat for garages and roofs, and waste heat from computing equipment for roads.", "q4": "Wildlife warning posts", "q4d": "Low-power posts powered by micro RF energy harvesting and a small solar panel detect animals early and warn people by sound: Watch, Warning, Wildlife.", "q5": "Power devices", "q5d": "Power electronics and inverters for renewable energy, and wireless monitoring of voltage, current, irradiance, wind speed and temperature.", "pi_n": "Alsharif Faramarz", "pi_r": "Associate Professor · Graduate School of Science and Engineering, Yamagata University", "pi_d": "Information Electronics, Electrical, Electronic and Communication Course. REDT is developed in this research group.", "pi_t": "Principal investigator", "dl": "Download DataLogger", "ss": "Download Signal Studio", "v3": "Signal Studio", "v3d": "Analyze the measured time series, fit a model and export observed or synthetic series for the simulator.", "v3t": "WINDOWS · v1.13"}, "ja": {"nav1": "シミュレーター", "nav2": "データロガー", "nav3": "バージョン", "navgo": "起動", "eyebrow": "山形大学 · 研究", "h1": "再生可能エネルギーの<br><em class=\"it\">デジタルツイン</em>", "sub": "REDTシミュレーターは山形大学の研究ツールです。太陽光・風力・熱電発電の物理モデルを、実際の気象記録とREDTデータロガーの測定値に結びつけ、モデルが記述する実機と照らし合わせて検証できます。", "cta1": "Web版を起動", "cta2": "データロガーをダウンロード", "c1": "バージョン 0.19", "c2": "Web版・インストール不要", "c3": "データロガー · Signal Studio", "c4": "EN · 日本語", "s2l": "シミュレーター", "s2h": "1つのシミュレーターで、<em class=\"it\">3つのエネルギーシステム。</em>", "s2s": "シミュレーター内でモジュールを選びます。モジュールごとに、物理モデル、気象シナリオ、ガイドが用意されています。", "solark": "モジュール 01", "windk": "モジュール 02", "seebeckk": "モジュール 03", "m1": "太陽光発電", "m1d": "記録された気象のもとで太陽光発電設備の傾斜や配置を変えて動かし、実機ツインが実際のアレイの測定値をモデルと並べて表示します。", "m1t1": "太陽光発電ラボ", "m1t2": "発電設備", "m1t3": "実機ツイン", "m2": "小型風力タービン", "m2d": "風と電気負荷を変えて、ロータの応答を観察します。沖縄の記録風速で動かせます。", "m2t1": "ロータの動力学", "m2t2": "風と負荷", "m2t3": "沖縄の記録", "m3": "ゼーベック効果", "m3d": "加熱された3つの屋根が雪と戦う様子を見ながら、制御方式による熱から電気への変換を比べます。", "m3t1": "雪の屋根", "m3t2": "熱電発電", "m3t3": "山形の記録", "s3l": "仕組み", "s3h": "気象と配線から、<em class=\"it\">ワットまで。</em>", "p1": "実際の気象", "p1d": "Open-Meteoの時間別ERA5再解析。2 m気温、10 m風速、降雪などを使います。", "p2": "物理モデル", "p2d": "太陽光発電量、ロータの動力学、熱電加熱をリアルタイムに計算します。", "p3": "実測データ", "p3d": "REDTデータロガーが実機を記録し、シミュレーターの実機ツインに送ります。", "p4": "比較", "p4d": "モデルと測定値を重ねて表示し、差を見つけやすくします。", "s4l": "REDTデータロガー", "s4h": "モデルを正しく保つ、<em class=\"it\">実機のハードウェア。</em>", "s4s": "データロガーは実機の照度、2つの温度、電圧、電流、電力と、無線通信の品質を測定します。記録はJSONパケットとしてシミュレーターに届きます。", "n1": "REDTデータロガー", "n1s": "現場のハードウェア", "wire": "UDP · JSON", "n2": "REDTシミュレーター", "n2s": "実機ツイン", "r1": "電圧 · V", "r2": "電流 · mA", "r3": "電力 · mW", "r4": "温度 · °C", "r5": "RSSI · dBm", "r6": "SNR · dB", "rcap": "記録されたデータロガーのサンプルを再生中", "s5l": "シミュレーターとツール", "s5h": "オンラインで動かし、<em class=\"it\">Windowsで測定・解析。</em>", "v1t": "WEB · v0.19", "v1": "シミュレーター", "v1d": "ブラウザで動作し、インストールは不要です。記録されたデータロガーのファイル（JSON/JSONL）を再生します。ブラウザではUDP受信は使えません。", "v2t": "WINDOWS · v0.1", "v2": "データロガー", "v2d": "ローカルのWindowsサーバーで動作し、現場機器のUDPパケット（既定はポート5005）を受信して、時刻付きのCSVとJSONLとして記録します。", "s6h": "ラボを、<em class=\"it\">開こう。</em>", "s6s": "モジュールを選んで再生し、モデルと実機を比べましょう。", "f1": "山形大学", "f2": "REDTシミュレーター · 再生可能エネルギーのデジタルツイン · v0.19", "clock": "スクロールで太陽が動きます", "title": "REDTシミュレーター — 再生可能エネルギーのデジタルツイン · 山形大学", "nav4": "研究", "sr_l": "研究", "sr_h": "再生可能エネルギーに、<em class=\"it\">デジタルツインが必要な理由。</em>", "sr_s": "日本の電力は今も約7割を従来の発電方法に頼っています。2050年のカーボンニュートラルには、自然資源を使った小規模な分散型システムを増やし、作る前に検証することが欠かせません。", "mix_t": "日本の電源構成（2024年度）", "mix_src": "出典：環境エネルギー政策研究所（ISEP）", "mx1": "火力", "mx2": "太陽光", "mx3": "水力", "mx4": "原子力", "mx5": "バイオマス", "mx6": "風力", "mx7": "地熱", "mxs": "自然資源の合計：約3割", "rl_l": "研究テーマ", "rl_h": "私たちが<em class=\"it\">取り組んでいること。</em>", "q1": "小型風力の動的解析", "q1d": "ロータの慣性が小さい小型風車は、運転開始から運転停止までの安定化が課題です。ピッチ角制御による過回転防止と、渦電流を用いた非接触制動を研究しています。", "q2": "熱電発電による電動自転車充電", "q2d": "山形のような雪国で、温度差から発電する軽量・急速充電のステーションを提案します。大学キャンパス、観光地、山間部などで使えます。", "q3": "排熱を使った融雪", "q3d": "全面ではなく局所を融雪します。車庫や屋根には車両の排熱、道路には計算機設備の排熱を利用します。", "q4": "野生動物検知・注意喚起ポスト", "q4d": "マイクロRFエネルギーハーベスティングと小型太陽光で動く低消費電力のポストが、野生動物を早期に検知し、音で注意を促します（Wildlife・Watch・Warning）。", "q5": "パワーデバイス", "q5d": "再生可能エネルギー向けのパワーエレクトロニクスとインバータ、そして電圧・電流・日射量・風速・温度の無線モニタリング。", "pi_n": "Alsharif Faramarz（アシャリフ ファラマルズ）", "pi_r": "准教授 · 山形大学大学院理工学研究科", "pi_d": "数理情報システム専攻 情報エレクトロニクス工学科 電気電子通信コース。REDTはこの研究室で開発されています。", "pi_t": "研究代表者", "dl": "データロガーをダウンロード", "ss": "Signal Studioをダウンロード", "v3": "Signal Studio", "v3d": "測定した時系列を解析してモデルに当てはめ、観測値または合成系列をシミュレーター用に出力します。", "v3t": "WINDOWS · v1.13"}};
+function setLang(l){
+  const d=T9[l]||T9.en;
+  document.documentElement.lang=l;
+  document.querySelectorAll('[data-i18n]').forEach(e=>{const v=d[e.dataset.i18n];if(v!=null)e.innerHTML=v});
+  document.title=d.title;
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
+  try{localStorage.setItem('redt-lang',l)}catch(e){}
+}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+let saved=(navigator.language||'').startsWith('ja')?'ja':'en';try{saved=localStorage.getItem('redt-lang')||saved}catch(e){}
+setLang(saved);
+
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+document.querySelectorAll('.rise').forEach(el=>{
+  if(el.closest('.hero')){const d=parseFloat((el.style.getPropertyValue('--d')||'0'))||0;el.style.setProperty('--d',(d+.15)+'s');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')))}
+  else io.observe(el);
+});
+setTimeout(()=>document.querySelectorAll('.rise').forEach(e=>{const r=e.getBoundingClientRect();if(r.top<innerHeight)e.classList.add('in')}),2500);
+
+/* DataLogger readout: replays the recorded sample file */
+(function(){
+  const ids=['rV','rI','rP','rT','rR','rS'],fx=[2,1,0,1,0,1];
+  let i=0;
+  function show(){const s=SAMPLES[i%SAMPLES.length];ids.forEach((id,k)=>{const el=document.getElementById(id);if(el)el.textContent=s[k].toFixed(fx[k])});i++}
+  show();if(!calm)setInterval(show,1000);
+})();
+
+/* ================= landscape (WebGL2) ================= */
+const cv=document.getElementById('scene');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const root=document.documentElement,hhEl=document.getElementById('hh');
+let U={},ok=false;
+if(gl){
+const vs=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const fs=`#version 300 es
+precision highp float;
+uniform vec2 R,M;uniform float T,Z,H,WR,SN;
+out vec4 O;
+const float PI=3.14159265;
+float hs(float n){return fract(sin(n*127.1+311.7)*43758.5453);}
+float hs2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hs(i),hs(i+1.),f);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs2(i),hs2(i+vec2(1,0)),f.x),mix(hs2(i+vec2(0,1)),hs2(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+float rid(float x,float sd){float s=0.,a=.55,f=1.;for(int i=0;i<5;i++){float n=vn(x*f+sd*17.3);s+=a*(1.-abs(2.*n-1.));f*=2.1;a*=.48;}return s;}
+float sm(float x,float sd){float s=0.,a=.5,f=1.;for(int i=0;i<4;i++){s+=a*vn(x*f+sd*9.1);f*=2.07;a*=.5;}return s;}
+
+float height(int i,float x){
+  if(i==0)return .27+.30*pow(rid(x*1.1,1.),1.35);
+  if(i==1)return .22+.19*pow(rid(x*1.6+3.,2.),1.2);
+  if(i==2)return .17+.15*sm(x*2.1,3.);
+  if(i==3)return .12+.12*sm(x*1.05+2.,4.);
+  return -.03+.08*sm(x*1.7,5.)+.2*smoothstep(.55,1.05,abs(x));
+}
+float tseg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(ra,rb,h);}
+float turb(vec2 q,vec2 b,float ht,float rot,out vec2 hub){
+  hub=b+vec2(0.,ht);
+  float d=tseg(q,b,hub,ht*.04,ht*.018);
+  d=min(d,length(q-hub)-ht*.05);
+  for(int k=0;k<3;k++){float a=rot+float(k)*2.0944;vec2 e=hub+ht*.64*vec2(cos(a),sin(a));d=min(d,tseg(q,hub,e,ht*.034,ht*.006));}
+  return d;
+}
+void sky(float e,out vec3 zen,out vec3 hor){
+  vec3 z0=vec3(.010,.022,.075),h0=vec3(.04,.075,.18);
+  vec3 z1=vec3(.045,.065,.21),h1=vec3(.40,.22,.34);
+  vec3 z2=vec3(.11,.19,.44),h2=vec3(.97,.50,.30);
+  vec3 z3=vec3(.13,.33,.64),h3=vec3(.80,.72,.68);
+  vec3 z4=vec3(.09,.31,.72),h4=vec3(.50,.74,.95);
+  float a=smoothstep(-.45,-.18,e),b=smoothstep(-.18,0.,e),c=smoothstep(0.,.2,e),d=smoothstep(.2,.6,e);
+  zen=mix(mix(mix(mix(z0,z1,a),z2,b),z3,c),z4,d);
+  hor=mix(mix(mix(mix(h0,h1,a),h2,b),h3,c),h4,d);
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;
+  float asp=R.x/R.y;
+  float ws=max(asp,1.15);
+  vec2 w=vec2((uv.x-.5)*ws,uv.y);
+  float px=1.6/R.y;
+
+  // ---- time of day
+  float ts=(H-6.)/13.5;
+  float e=ts<=1.?sin(clamp(ts,0.,1.)*PI):-(ts-1.)*3.2;
+  e=max(e,-1.);
+  vec2 sun=vec2(mix(.66,-.66,clamp(ts,0.,1.)),.37+.52*max(e,0.)+min(e,0.)*.25);
+  float tm=clamp((H-19.4)/4.,0.,1.);
+  vec2 moon=vec2(mix(.8,.6,tm),.36+.30*sin(tm*1.5));
+  float night=smoothstep(-.12,-.38,e);
+  float dayAmt=smoothstep(-.2,.3,e);
+  float sunI=smoothstep(-.03,.12,e);
+  vec3 zen,hor;sky(e,zen,hor);
+  vec3 sunCol=mix(vec3(1.,.55,.28),vec3(1.,.93,.80),smoothstep(0.,.45,e));
+  float mv=smoothstep(19.4,21.2,H);
+  vec3 moonL=vec3(.35,.5,.85)*.34*mv;
+  vec3 amb=mix(vec3(.05,.07,.15),mix(zen,hor,.5)*.95+.12,dayAmt);
+  vec3 sunL=sunCol*sunI;
+
+  // ---- sky
+  float g=smoothstep(.22,1.05,uv.y);
+  vec3 col=mix(hor,zen,pow(g,.62));
+  float ds=length(w-sun);
+  col+=sunCol*(exp(-ds*2.2)*.5+exp(-ds*7.)*.9+exp(-ds*26.)*1.3)*sunI;
+  col+=sunCol*smoothstep(.02,.012,ds)*4.*sunI;
+  // clouds
+  vec2 cp=vec2(w.x*1.5+T*.006+1.7,w.y*3.1);
+  float cl=fbm(cp*vec2(1.,1.9)+vec2(0.,3.));
+  float cov=smoothstep(.5,.78,cl)*smoothstep(.2,.55,uv.y)*(1.-.5*smoothstep(.85,1.1,uv.y));
+  float lt=clamp(.55+(cl-fbm(cp*vec2(1.,1.9)+vec2(0.,3.)+normalize(sun-w+.001)*vec2(.12,.24)))*5.,0.,1.);
+  vec3 cc=mix(mix(hor,zen,.35)*.55+.04,sunCol*1.15+.1,lt*sunI)+moonL*.5;
+  cc=mix(cc,hor*.5+.02,night*.6);
+  col=mix(col,cc,cov*.82);
+  // stars
+  if(night>.01){
+    vec2 sp=uv*vec2(asp,1.)*150.;vec2 id=floor(sp);float h=hs2(id);
+    vec2 c=fract(sp)-.5-(vec2(hs2(id+3.1),hs2(id+7.7))-.5)*.6;
+    float st=smoothstep(.11*(.4+h),0.,length(c))*step(.955,h)*(.55+.45*sin(T*1.6+h*60.));
+    col+=vec3(.85,.9,1.)*st*night*smoothstep(.28,.62,uv.y)*(1.-cov);
+  }
+  // moon
+  float dm=length(w-moon);
+  col+=vec3(.55,.7,1.)*(exp(-dm*5.)*.22+exp(-dm*18.)*.35)*mv;
+  float mdisc=smoothstep(.034,.03,dm);
+  float mar=.78+.22*fbm((w-moon)*30.);
+  col=mix(col,vec3(.93,.95,1.)*mar,mdisc*mv);
+
+  // ---- layers, far to near
+  float zs[5]=float[5](.10,.22,.48,.95,1.9);
+  float par[5]=float[5](.004,.008,.016,.03,.06);
+  float fogA[5]=float[5](.52,.38,.24,.09,.02);
+  float mTop[5]=float[5](.36,.24,.12,.03,.0);
+  float mBot[5]=float[5](.92,.86,.72,.30,.0);
+  vec3 alb[5]=vec3[5](vec3(.38,.43,.56),vec3(.22,.29,.39),vec3(.08,.16,.16),vec3(.09,.18,.11),vec3(.02,.035,.03));
+  vec2 f=vec2(.05,.30);
+  for(int i=0;i<5;i++){
+    float zf=1.+Z*zs[i]*1.05;
+    vec2 q=(w-f)/zf+f+M*par[i];
+    float pxi=px/zf;
+    float hq=height(i,q.x);
+    float d=q.y-hq;
+    float t=hq-q.y;
+    // fog colour near the sun gets warm
+    vec3 fogC=mix(hor,vec3(dot(hor,vec3(.33))),.12)*1.05+.02+sunCol*exp(-pow((q.x-sun.x)*1.5,2.))*sunI*.32;
+    // turbines
+    if(i==1||i==2){
+      int cnt=i==1?3:4;
+      for(int k=0;k<4;k++){
+        if(k>=cnt)break;
+        float x0=(i==1?-.42:-.70)+float(k)*(i==1?.44:.5)+(i==1?.0:.0)+sin(float(k)*5.3+float(i))*.05;
+        float hb=height(i,x0)-.004;
+        float ht=i==1?.062:.098;
+        vec2 hub;
+        float td=turb(q,vec2(x0,hb),ht,WR*(.8+.15*float(k))+float(k)*1.7,hub);
+        float tc=1.-smoothstep(-pxi,pxi,td);
+        if(tc>0.){
+          vec3 tcol=vec3(.9,.92,.95)*(amb+sunL*.8+moonL*.8+.05);
+          tcol=mix(tcol*.8,fogC,fogA[i]*.4);
+          col=mix(col,tcol,tc*(1.-smoothstep(-.001,.0,d)*0.));
+        }
+        float blink=step(.55,fract(T*.6+float(k)*.23));
+        col+=vec3(1.,.12,.06)*exp(-pow(length(q-hub)/(ht*.07),2.))*night*blink*.9*step(0.,-d+.6);
+      }
+    }
+    float cover=1.-smoothstep(-pxi,pxi,d);
+    if(cover>0.){
+      float dh=(height(i,q.x+.012)-height(i,q.x-.012))/.024;
+      vec2 nrm=normalize(vec2(-dh,1.));
+      vec2 sd=normalize(vec2(clamp((sun.x-q.x)*2.,-1.,1.)*.9,.45));
+      float lam=clamp(dot(nrm,sd)*.5+.5,0.,1.);
+      lam=mix(lam,.5+.35*sd.x*.0+.12*fbm(vec2(q.x*5.,t*9.+float(i))),smoothstep(.0,.16,t));
+      vec3 c=alb[i]*(.78+.5*fbm(vec2(q.x*9.+float(i)*4.,t*(i<2?22.:34.))));
+      if(i<2){
+        float sl=i==0?.56:.47;
+        float sn=smoothstep(sl,sl+.05,q.y+(fbm(vec2(q.x*9.+float(i)*5.,q.y*10.))-.5)*.16);
+        c=mix(c,vec3(.93,.95,1.),sn*.9);
+      }
+      if(i==3){ // meadow texture
+        c*=.9+.2*vn(q.x*70.+t*120.);
+      }
+      vec3 lit=c*(amb+sunL*lam*1.25+moonL*(.4+.6*lam));
+      lit+=sunL*smoothstep(.016,0.,t)*.34*(i<4?1.:0.);
+      float mist=mix(mTop[i],mBot[i],smoothstep(0.,.3,t));
+      if(i==4)mist=0.;
+      lit=mix(lit,fogC,mist);
+
+      if(i==3){ // solar field
+        float v=max(t,0.);
+        float c0=.035;float z=1./(v+c0);
+        float rr=z*.5;float rf=fract(rr);
+        float rowW=((v+c0)*(v+c0)/.5)/pxi;
+        float xm=smoothstep(-.9,-.78,q.x)*(1.-smoothstep(.12,.26,q.x));
+        float ym=smoothstep(.004,.016,v);
+        float rowM=smoothstep(.08,.14,rf)*(1.-smoothstep(.82,.88,rf));
+        float cx=q.x*z*1.05;float cf=fract(cx);
+        float cellW=(1./(z*1.05))/pxi;
+        float colM=smoothstep(.015,.05,cf)*(1.-smoothstep(.95,.985,cf));
+        float fade=smoothstep(1.6,5.,rowW)*smoothstep(1.2,4.,cellW);
+        float pm=xm*ym*mix(.62,rowM*colM,fade);
+        float sub=1.-.30*smoothstep(.44,.5,abs(fract(cx*3.)-.5))*fade;
+        sub*=1.-.18*smoothstep(.40,.5,abs(fract(rr*4.)/1.-.5))*fade;
+        vec3 refl=mix(hor,zen,.35);
+        float fres=.28+.5*(1.-clamp(v*4.,0.,1.));
+        vec3 pc=vec3(.03,.06,.15)+refl*.7*fres*(amb*.8+.35)+sunCol*sunI*exp(-pow((q.x-sun.x*.8)*2.2,2.))*.42*(1.-rf*.55);
+        pc+=moonL*exp(-pow((q.x-moon.x*.7)*2.4,2.))*.9;
+        pc*=sub;
+        float frame=smoothstep(.76,.82,rf)*(1.-smoothstep(.84,.9,rf))*fade;
+        pc+=(sunL*.35+amb*.25)*frame;
+        lit=mix(lit,mix(pc,fogC*.35+pc*.8,.0),pm);
+      }
+      col=mix(col,lit,cover);
+    }
+  }
+
+  // ---- falling snow
+  if(SN>.01){
+    float s=0.;
+    for(int k=0;k<3;k++){
+      float sc=k==0?16.:(k==1?28.:48.);
+      vec2 p=vec2(uv.x*asp,uv.y)*sc;
+      p.y+=T*(.55+.35*float(k));p.x+=sin(p.y*.6+float(k)*2.)*.35+T*.05;
+      vec2 id=floor(p),fp=fract(p)-.5;
+      float h=hs2(id+float(k)*17.);
+      vec2 off=(vec2(hs2(id+1.3),hs2(id+4.1))-.5)*.55;
+      float r=(.06-.014*float(k))*(.6+.8*h);
+      s+=smoothstep(r,r*.35,length(fp-off))*step(.6,h)*(1.-.2*float(k));
+    }
+    col=mix(col,vec3(.9,.95,1.)*(.45+.55*dayAmt),clamp(s,0.,1.)*SN*.85);
+  }
+
+  col=1.-exp(-col*1.25);
+  col=pow(col,vec3(.93));
+  col*=1.-.38*pow(length((uv-.5)*vec2(1.,1.2))*1.15,2.);
+  col+=(hs2(gl_FragCoord.xy+fract(T)*61.)-.5)*.022;
+  O=vec4(col,1.);
+}`;
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));return null}return o};
+const a=sh(gl.VERTEX_SHADER,vs),b=sh(gl.FRAGMENT_SHADER,fs);
+if(a&&b){
+  const pr=gl.createProgram();gl.attachShader(pr,a);gl.attachShader(pr,b);gl.linkProgram(pr);
+  if(gl.getProgramParameter(pr,gl.LINK_STATUS)){gl.useProgram(pr);for(const u of['R','M','T','Z','H','WR','SN'])U[u]=gl.getUniformLocation(pr,u);ok=true}
+  else console.error(gl.getProgramInfoLog(pr));
+}
+}
+function size(){
+  if(!ok)return;
+  const sc=Math.min(window.devicePixelRatio||1,1.5);
+  let w=Math.round(innerWidth*sc),h=Math.round(innerHeight*sc);
+  const cap=1920;if(w>cap){h=Math.round(h*cap/w);w=cap}
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
+}
+addEventListener('resize',size);size();
+
+const STILL=location.search.includes('still');
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+let sy=scrollY,P=0,mx=0,my=0,tmx=0,tmy=0,last=performance.now(),wr=0;
+addEventListener('pointermove',e=>{tmx=(e.clientX/innerWidth-.5)*2;tmy=(e.clientY/innerHeight-.5)*2},{passive:true});
+function fmt(h){const hh=Math.floor(h)%24,mm=Math.floor((h%1)*60);return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+  const k=(calm||STILL)?1:1-Math.exp(-dt*5);
+  sy+=(scrollY-sy)*k;
+  P=clamp(sy/max);
+  mx+=(tmx-mx)*(calm?0:1-Math.exp(-dt*3));my+=(tmy-my)*(calm?0:1-Math.exp(-dt*3));
+  const z=clamp(sy/(innerHeight*1.25));const Z=z*z*(3-2*z);
+  const H=6.5+P*16.2;
+  wr+=dt*(calm?0:(.9+.5*Math.sin(now/4100)+.25*Math.sin(now/1700)));
+  const SN=.8*clamp((P-.8)/.12);
+  root.style.setProperty('--p',P.toFixed(4));
+  hhEl.textContent=fmt(H);
+  if(ok){
+    gl.uniform2f(U.R,cv.width,cv.height);gl.uniform2f(U.M,mx,-my);
+    gl.uniform1f(U.T,calm?0:now/1000);gl.uniform1f(U.Z,Z);gl.uniform1f(U.H,H);gl.uniform1f(U.WR,wr);gl.uniform1f(U.SN,SN);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  if(!STILL)requestAnimationFrame(frame);
+}
+window.__tick=()=>frame(performance.now());
+requestAnimationFrame(frame);
+
+</script>
 </body>
 </html>
