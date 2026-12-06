@@ -1,16 +1,16 @@
 {
-  "loaderUrl": "redt.loader.js",
-  "frameworkUrl": "redt.framework.js.unityweb",
-  "codeUrl": "redt.wasm.unityweb",
+  "loaderUrl": "redt.loader.js?v=a091081",
+  "frameworkUrl": "redt.framework.js.unityweb?v=a091081",
+  "codeUrl": "redt.wasm.unityweb?v=a091081",
   "dataUrl": [
-    "redt.data.unityweb.part01.bin",
-    "redt.data.unityweb.part02.bin",
-    "redt.data.unityweb.part03.bin",
-    "redt.data.unityweb.part04.bin",
-    "redt.data.unityweb.part05.bin",
-    "redt.data.unityweb.part06.bin",
-    "redt.data.unityweb.part07.bin",
-    "redt.data.unityweb.part08.bin"
+    "redt.data.unityweb.part01.bin?v=a091081",
+    "redt.data.unityweb.part02.bin?v=a091081",
+    "redt.data.unityweb.part03.bin?v=a091081",
+    "redt.data.unityweb.part04.bin?v=a091081",
+    "redt.data.unityweb.part05.bin?v=a091081",
+    "redt.data.unityweb.part06.bin?v=a091081",
+    "redt.data.unityweb.part07.bin?v=a091081",
+    "redt.data.unityweb.part08.bin?v=a091081"
   ],
-  "version": "0.19"
+  "version": "0.1"
 }
