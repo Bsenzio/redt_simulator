@@ -4,8 +4,6 @@ const status = document.querySelector("#player-status");
 const message = document.querySelector("#player-message");
 const start = document.querySelector("#start-player");
 const progress = document.querySelector("#player-progress");
-const fullscreen = document.querySelector("#fullscreen");
-const desktop = document.querySelector("#desktop-build");
 let config;
 let instance;
 
@@ -55,7 +53,6 @@ async function startPlayer() {
     instance = await createUnityInstance(canvas,settings,value => { progress.value=Math.max(progress.value,0.35 + 0.65 * value); });
     window.redtUnity = instance;
     status.hidden = true;
-    fullscreen.disabled = false;
     syncLanguage();
     canvas.focus();
   } catch (error) {
@@ -70,7 +67,6 @@ async function startPlayer() {
 }
 document.addEventListener("redt-language",syncLanguage);
 start.addEventListener("click",startPlayer);
-fullscreen.addEventListener("click",() => instance?.SetFullscreen(1));
       const opening = document.querySelector("#opening");
       const film = opening.querySelector("video");
       const score = new Audio("StreamingAssets/REDT-opening-theme.mp3");
@@ -114,7 +110,6 @@ fetch("player.json?v=a091081").then(response => {
   return response.json();
 }).then(manifest => {
   config = manifest;
-  if (config.desktop) { desktop.href=config.desktop; desktop.hidden=false; }
   start.hidden = true;
   if (config.loaderUrl && !opening.isConnected) startPlayer();
   else if (!config.loaderUrl) setMessage("unavailable");
