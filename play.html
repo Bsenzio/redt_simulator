@@ -2,23 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Run the REDT solar, wind and thermoelectric simulators from Yamagata University.">
   <title>REDT Simulator</title>
   <link rel="icon" href="redt-logo.png">
-  <link rel="stylesheet" href="style.css?v=7">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #091924; color: white; font: 1rem system-ui, sans-serif; }
+    main { position: fixed; inset: 0; }
+    canvas, video { display: block; width: 100%; height: 100%; }
+    canvas { outline: none; touch-action: none; }
+    video { object-fit: contain; }
+    #opening, #player-status { position: absolute; inset: 0; background: #091924; }
+    #opening { z-index: 1; }
+    #player-status { display: grid; place-content: center; justify-items: center; text-align: center; }
+    button { padding: .75rem 1.25rem; border: 1px solid #9fd5cc; border-radius: 2rem; background: #102631; color: white; font: inherit; cursor: pointer; }
+    #film-skip { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
+    [hidden], #player-status[hidden] { display: none; }
+  </style>
   <script defer src="site.js?v=5"></script>
-  <script defer src="player.js?v=a091081"></script>
+  <script defer src="player.js?v=viewport1"></script>
 </head>
 <body>
-  <header class="site-header"><div class="wrap header-inner">
-    <a class="brand" href="./" aria-label="REDT"><img src="redt-logo.png" alt="" width="76" height="42"><span>REDT<small data-t="brandName">Renewable Energy Digital Twins</small></span></a>
-    <nav aria-label="Main navigation"><a href="./" data-t="back">← Back to the project</a></nav>
-    <div class="language" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ja" aria-pressed="false" lang="ja">日本語</button></div>
-  </div></header>
-  <main class="wrap player-main">
-    <div class="player-head"><h1 data-t="playerTitle">REDT Simulator</h1><button id="fullscreen" class="button primary" type="button" data-t="full" disabled>Fullscreen</button></div>
-    <div class="player-frame">
+  <main aria-label="REDT Simulator">
       <div id="opening" aria-label="REDT opening film">
         <video autoplay muted playsinline preload="auto" poster="opening-poster.jpg" src="StreamingAssets/REDT-opening.mp4"></video>
         <button id="film-skip" class="button" type="button">Skip intro ›</button>
@@ -30,50 +35,6 @@
         <button id="start-player" type="button" class="button primary" data-t="start" hidden>Start simulator</button>
         <progress id="player-progress" max="1" value="0" hidden aria-label="Loading progress"></progress>
       </div>
-    </div>
-    <p class="player-note" data-t="playerNote">For keyboard controls, click inside the simulator first. The browser version uses sample data or local files. Live UDP requires the desktop version.</p>
-    <div class="player-controls"><a id="desktop-build" href="#" class="button primary" data-t="desktop" hidden>Windows download</a></div>
-    <section class="player-guide" aria-labelledby="guide-title">
-      <h2 id="guide-title" data-t="walkTitle">Simulator walkthrough</h2>
-      <a class="button" href="redt-mppt-example.csv" download data-t="walkDownload">Download example CSV</a>
-      <div class="guide-panel" aria-live="polite">
-        <article id="guide-load" data-guide-panel="load">
-          <h3 data-t="walkload">1. Load the example</h3>
-          <p data-t="walkloadBody">Download the CSV. In Data, select Open training file and keep Use timestamps enabled.</p>
-          <div class="guide-demo demo-load" aria-hidden="true"><span class="demo-file">CSV</span><span class="demo-arrow">→</span><div class="demo-controls"><b>Data</b><span>Open training file…</span><span>Use timestamps ✓</span></div></div>
-        </article>
-        <article id="guide-train" data-guide-panel="train" hidden>
-          <h3 data-t="walktrain">2. Train on the CSV</h3>
-          <p data-t="walktrainBody">With the CSV loaded, open Training and press Train MPPT. The model learns a voltage target from the file.</p>
-          <div class="guide-demo demo-train" aria-hidden="true"><div class="demo-controls"><b>Training</b><span>Train on 1 of 1</span><span class="demo-action">Train MPPT</span></div><span class="demo-arrow">→</span><div class="demo-fit"><i></i><i></i><i></i><i></i><i></i></div></div>
-        </article>
-        <article id="guide-field" data-guide-panel="field" hidden>
-          <h3 data-t="walkfield">3. Choose a panel</h3>
-          <p data-t="walkfieldBody">After training, select a panel in Field and set MPPT to isolated panel to test it on its own.</p>
-          <div class="guide-demo demo-field" aria-hidden="true"><div class="demo-grid"><i>0,0</i><i>0,1</i><i>0,2</i><i>1,0</i><i>1,1</i><i>1,2</i><i>2,0</i><i>2,1</i><i>2,2</i></div><div class="demo-controls"><b>Field</b><span>MPPT: isolated panel</span><span>Tilt · 20°</span></div></div>
-        </article>
-        <article id="guide-run" data-guide-panel="run" hidden>
-          <h3 data-t="walkrun">4. Replay the cloud event</h3>
-          <p data-t="walkrunBody">Set Energy period to 60 s in Compare. Then use Data → Restart file and press Play.</p>
-          <div class="guide-demo demo-run" aria-hidden="true"><div class="demo-sky"><span>☀</span><i>☁</i><b>▧ ▧ ▧</b></div><div class="demo-controls"><b>▶ Play</b><span>Data → Restart file</span></div></div>
-        </article>
-        <article id="guide-compare" data-guide-panel="compare" hidden>
-          <h3 data-t="walkcompare">5. Compare the results</h3>
-          <p data-t="walkcompareBody">In Compare, read the energy totals in Wh. Open Power charts to see how power changes as the cloud passes.</p>
-          <div class="guide-demo demo-compare" aria-hidden="true"><div class="demo-controls"><b>Compare</b><span>Energy period · 60 s</span><span>Power charts</span></div><div class="demo-bars"><i>P&amp;O</i><i>PID</i><i>MPPT</i><b>Wh</b></div></div>
-        </article>
-        <article id="guide-tools" data-guide-panel="tools" hidden>
-          <h3 data-t="walktools">6. Explore and export</h3>
-          <p data-t="walktoolsBody">Use Plot → Full series to inspect the input. Try another file for validation, or export results from the desktop app.</p>
-          <div class="guide-demo demo-tools" aria-hidden="true"><div class="demo-controls"><b>Plot</b><span>Full series</span><span>MPPT comparison</span></div><div class="demo-controls"><b>Training</b><span>Models and validation</span><span>Physical Twin ↗</span></div></div>
-        </article>
-      </div>
-      <div class="guide-steps">
-        <button type="button" class="button" data-guide-direction="-1" data-t="walkBack" disabled>Previous step</button>
-        <button type="button" class="button" data-guide-direction="1" data-t="walkNext">Next step</button>
-      </div>
-    </section>
   </main>
-  <footer><div class="wrap footer-inner"><div class="university"><img src="yamagata-mark.webp" alt="" width="48" height="48"><span data-t="institution">Yamagata University (Asharif Laboratory)</span></div><a href="https://github.com/Bsenzio/redt_simulator" data-t="source">Site repository ↗</a></div></footer>
 </body>
 </html>
