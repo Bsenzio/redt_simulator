@@ -6,6 +6,8 @@ const start = document.querySelector("#start-player");
 const progress = document.querySelector("#player-progress");
 let config;
 let instance;
+let finishIntro;
+const introFinished = new Promise(resolve => { finishIntro = resolve; });
 
 function setMessage(key) {
   message.dataset.t = key;
@@ -50,12 +52,15 @@ async function startPlayer() {
     const script = document.createElement("script");
     script.src = config.loaderUrl;
     await new Promise((resolve,reject) => { script.onload=resolve; script.onerror=reject; document.head.append(script); });
+    await introFinished;
     instance = await createUnityInstance(canvas,settings,value => { progress.value=Math.max(progress.value,0.35 + 0.65 * value); });
     window.redtUnity = instance;
+    opening.remove();
     status.hidden = true;
     syncLanguage();
     canvas.focus();
   } catch (error) {
+    await introFinished;
     console.error(error);
     canvas.hidden = true;
     progress.hidden = true;
@@ -89,10 +94,11 @@ start.addEventListener("click",startPlayer);
       }, { once:true });
 
       function enterLab() {
-        if (!opening.isConnected) return;
+        if (opening.classList.contains("waiting")) return;
         film.pause();
-        opening.remove();
-        if (config) startPlayer();
+        opening.classList.add("waiting");
+        document.querySelector("#film-skip").hidden = true;
+        finishIntro();
       }
       film.addEventListener("ended", enterLab);
       film.addEventListener("error", enterLab);
@@ -111,6 +117,6 @@ fetch("player.json?v=a091081").then(response => {
 }).then(manifest => {
   config = manifest;
   start.hidden = true;
-  if (config.loaderUrl && !opening.isConnected) startPlayer();
+  if (config.loaderUrl) startPlayer();
   else if (!config.loaderUrl) setMessage("unavailable");
 }).catch(() => setMessage("unavailable"));

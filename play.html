@@ -15,22 +15,23 @@
     #opening, #player-status { position: absolute; inset: 0; background: #091924; }
     #opening { z-index: 1; }
     #player-status { display: grid; place-content: center; justify-items: center; text-align: center; }
+    #opening.waiting { z-index: 1; }
+    #opening.waiting ~ #player-status { z-index: 2; inset: auto 0 0; background: linear-gradient(transparent, #061019ed); padding: 3rem 1rem max(1rem, env(safe-area-inset-bottom)); }
     button { padding: .75rem 1.25rem; border: 1px solid #9fd5cc; border-radius: 2rem; background: #102631; color: white; font: inherit; cursor: pointer; }
     #film-skip { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
     [hidden], #player-status[hidden] { display: none; }
   </style>
   <script defer src="site.js?v=5"></script>
-  <script defer src="player.js?v=viewport1"></script>
+  <script defer src="player.js?v=grounded2"></script>
 </head>
 <body>
   <main aria-label="REDT Simulator">
       <div id="opening" aria-label="REDT opening film">
-        <video autoplay muted playsinline preload="auto" poster="opening-poster.jpg" src="StreamingAssets/REDT-opening.mp4"></video>
+        <video autoplay muted playsinline preload="auto" poster="opening-poster.jpg" src="StreamingAssets/REDT-opening.mp4?v=grounded2"></video>
         <button id="film-skip" class="button" type="button">Skip intro ›</button>
       </div>
       <canvas id="unity-canvas" width="1280" height="800" tabindex="0" aria-label="REDT Unity simulator" hidden></canvas>
       <div class="player-status" id="player-status" aria-live="polite">
-        <img src="redt-logo.png" alt="REDT logo" width="150" height="69" style="object-fit:contain;background:#fffdf7;border-radius:9px;padding:5px">
         <p id="player-message" data-t="building">The simulator files are being prepared.</p>
         <button id="start-player" type="button" class="button primary" data-t="start" hidden>Start simulator</button>
         <progress id="player-progress" max="1" value="0" hidden aria-label="Loading progress"></progress>
