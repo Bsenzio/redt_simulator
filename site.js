@@ -64,7 +64,7 @@ const copy = {
     snowTitle:"Designing for snowy regions",snowCopy:"The presentation proposes a snow-assisted thermoelectric charging station. A temperature difference can generate electricity through the Seebeck effect.",
     credit:"Illustrations and research concepts from the REDT project presentation.",source:"Site repository ↗",
     back:"← Back to the project",playerTitle:"REDT Simulator",playerNote:"For keyboard controls, click inside the simulator first. The browser version uses sample data or local files. Live UDP requires the desktop version.",
-    start:"Start simulator",loading:"Loading the Unity simulator…",playerFailure:"Could not load the Unity build. Reload the page to try again.",
+    start:"Start simulator",loading:"Loading simulator",playerFailure:"Could not load the Unity build. Reload the page to try again.",
     unavailable:"The Unity browser build is not online yet.",full:"Fullscreen",desktop:"Windows download",building:"The simulator files are being prepared."
   },
   ja: {
@@ -131,7 +131,7 @@ const copy = {
     snowTitle:"雪国に向けたシステム設計",snowCopy:"研究発表では、雪を活用した熱電式充電ステーションが提案されています。ゼーベック効果により、温度差から電力を得られます。",
     credit:"イラストと研究構想はREDTの研究発表資料に基づきます。",source:"サイトのリポジトリ ↗",
     back:"← プロジェクトへ戻る",playerTitle:"REDT シミュレーター",playerNote:"キーボードを使うには、まず画面内をクリックしてください。Web版ではサンプルやローカルファイルを使用できます。UDP受信にはデスクトップ版が必要です。",
-    start:"シミュレーターを起動",loading:"Unityシミュレーターを読み込み中…",playerFailure:"Unityビルドを読み込めませんでした。ページを再読み込みしてください。",
+    start:"シミュレーターを起動",loading:"シミュレーターを読み込み中…",playerFailure:"Unityビルドを読み込めませんでした。ページを再読み込みしてください。",
     unavailable:"UnityのWeb版はまだ公開されていません。",full:"全画面",desktop:"Windows版をダウンロード",building:"シミュレーターのファイルを準備中です。"
   }
 };
