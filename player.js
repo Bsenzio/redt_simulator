@@ -112,7 +112,7 @@ start.addEventListener("click",startPlayer);
         } else if (error.name !== "AbortError") enterLab();
       });
 
-fetch("player.json?v=02dec38bb3d2").then(response => {
+fetch("player.json?v=18791767b9a3").then(response => {
   if (!response.ok) throw new Error("No build manifest");
   return response.json();
 }).then(manifest => {
