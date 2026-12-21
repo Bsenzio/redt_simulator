@@ -47,7 +47,10 @@ async function startPlayer() {
       companyName:"Yamagata University",
       productName:"REDT Simulator",
       productVersion:config.version || "1.0",
-      devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
+      // Render guide text and linework at 2x on Retina screens where the
+      // viewport fits the pixel budget. Keep native resolution on large monitors.
+      devicePixelRatio:Math.min(window.devicePixelRatio || 1, 2,
+        Math.max(1, Math.sqrt(5_000_000 / (innerWidth * innerHeight))))
     };
     const script = document.createElement("script");
     script.src = config.loaderUrl;
@@ -112,7 +115,7 @@ start.addEventListener("click",startPlayer);
         } else if (error.name !== "AbortError") enterLab();
       });
 
-fetch("player.json?v=18791767b9a3").then(response => {
+fetch("player.json?v=df63e25c2db6").then(response => {
   if (!response.ok) throw new Error("No build manifest");
   return response.json();
 }).then(manifest => {
