@@ -57,7 +57,6 @@ async function startPlayer() {
     window.redtUnity = instance;
     opening.remove();
     status.hidden = true;
-    syncLanguage();
     canvas.focus();
   } catch (error) {
     await introFinished;
@@ -96,6 +95,8 @@ start.addEventListener("click",startPlayer);
       function enterLab() {
         if (opening.classList.contains("waiting")) return;
         film.pause();
+        score.pause();
+        musicGestures.abort();
         opening.classList.add("waiting");
         document.querySelector("#film-skip").hidden = true;
         finishIntro();
@@ -111,7 +112,7 @@ start.addEventListener("click",startPlayer);
         } else if (error.name !== "AbortError") enterLab();
       });
 
-fetch("player.json?v=e4e507748b0e").then(response => {
+fetch("player.json?v=02dec38bb3d2").then(response => {
   if (!response.ok) throw new Error("No build manifest");
   return response.json();
 }).then(manifest => {
