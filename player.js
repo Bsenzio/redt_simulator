@@ -27,9 +27,17 @@ async function localAsset(asset, mime, stagedUrls) {
   stagedUrls.push(url);
   return url;
 }
-function syncLanguage() {
-  if (instance) instance.SendMessage("Solar Field","SetLanguageFromSite",language);
-}
+// Unity updates the document language when the visitor switches labs or
+// languages. Keep the launch link and the reload screen in the same language.
+new MutationObserver(() => {
+  const lang = document.documentElement.lang;
+  if (lang !== "ja" && lang !== "en") return;
+  const url = new URL(location.href);
+  if (url.searchParams.get("lang") !== lang) {
+    url.searchParams.set("lang", lang);
+    history.replaceState(history.state, "", url);
+  }
+}).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
 async function startPlayer() {
   if (!config?.loaderUrl) return;
   start.hidden = true;
@@ -72,7 +80,6 @@ async function startPlayer() {
     stagedUrls.forEach(url => URL.revokeObjectURL(url));
   }
 }
-document.addEventListener("redt-language",syncLanguage);
 start.addEventListener("click",startPlayer);
 // One media clock for the entire opening film and its full-length score.
 // Downloads may run underneath, but Unity and the splash wait for this gate.
@@ -112,7 +119,7 @@ film.addEventListener("error", enterLab);
 if (film.error) enterLab();
 else playOpening();
 
-fetch("player.json?v=cbd7a4176aa9").then(response => {
+fetch("player.json?v=c3e26205f72f").then(response => {
   if (!response.ok) throw new Error("No build manifest");
   return response.json();
 }).then(manifest => {

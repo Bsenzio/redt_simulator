@@ -147,7 +147,7 @@ const slides = [
     ja:["熱電シミュレーター利用可能","熱電発電","ゼーベック効果では、温度差によって電圧が生じます。熱電モジュールはその電圧を利用して電力を供給できます。","高温側と低温側を利用する、雪国向けの熱電式自転車充電ステーション。","熱電機器を備えた針葉樹のREDTマスコット"] }
 ];
 let language = new URLSearchParams(location.search).get("lang");
-if (!["en","ja"].includes(language)) { try { language = localStorage.getItem("redt.lang"); } catch {} }
+if (!["en","ja"].includes(language)) { try { language = localStorage.getItem("redt-lang") || localStorage.getItem("redt.lang"); } catch {} }
 if (!["en","ja"].includes(language)) language = navigator.language.startsWith("ja") ? "ja" : "en";
 let active = 0;
 const carousel = document.querySelector("#energy-carousel");
@@ -171,7 +171,7 @@ function renderSlide(index) {
 }
 function applyLanguage(lang) {
   language = lang;
-  try { localStorage.setItem("redt.lang",lang); } catch {}
+  try { localStorage.setItem("redt.lang",lang); localStorage.setItem("redt-lang",lang); } catch {}
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-alt]").forEach(image => { image.alt = copy[lang][image.dataset.alt]; });
   document.querySelectorAll("[data-t]").forEach(node => { if (copy[lang][node.dataset.t]) node.textContent = copy[lang][node.dataset.t]; });
