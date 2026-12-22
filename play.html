@@ -15,7 +15,6 @@
     #opening, #player-status { position: absolute; inset: 0; background: #091924; }
     #opening { z-index: 1; }
     #player-status { display: grid; place-content: center; justify-items: center; text-align: center; }
-    #opening.waiting { display:none; }
     #player-status { z-index:0; background:radial-gradient(ellipse at 50% 40%,#18343d,#0b1b25 52%,#061019); }
     #player-status img { width:min(56vw,36vh,300px); height:auto; }
     #player-message { margin:1.5rem 0 1rem; font-size:clamp(18px,2vw,24px); font-weight:500; }
@@ -24,20 +23,23 @@
     progress::-webkit-progress-value { background:#85ddd1; transition:width .15s; }
     progress::-moz-progress-bar { background:#85ddd1; }
     button { padding: .75rem 1.25rem; border: 1px solid #9fd5cc; border-radius: 2rem; background: #102631; color: white; font: inherit; cursor: pointer; }
+    #film-play { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:#061721ed; box-shadow:0 0 0 8px #071f3366; }
+    #film-play:focus-visible, #film-play:hover { border-color:white; background:#155152; }
     #film-skip { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
     [hidden], #player-status[hidden] { display: none; }
   </style>
   <script defer src="site.js?v=6"></script>
-  <script defer src="player.js?v=df63e25c2db6"></script>
+  <script defer src="player.js?v=cbd7a4176aa9"></script>
 </head>
 <body>
   <main aria-label="REDT Simulator">
       <div id="opening" aria-label="REDT opening film">
-        <video autoplay muted playsinline preload="auto" poster="opening-poster.jpg" src="StreamingAssets/REDT-opening.mp4?v=df63e25c2db6"></video>
+        <video playsinline preload="auto" poster="opening-poster.jpg" src="StreamingAssets/REDT-opening.mp4?v=cbd7a4176aa9"></video>
+        <button id="film-play" type="button" hidden>▶ Play intro with sound</button>
         <button id="film-skip" class="button" type="button">Skip intro ›</button>
       </div>
       <canvas id="unity-canvas" width="1280" height="800" tabindex="0" aria-label="REDT simulator" hidden></canvas>
-      <div class="player-status" id="player-status" aria-live="polite">
+      <div class="player-status" id="player-status" hidden aria-live="polite">
         <img src="redt-logo.png" alt="REDT">
         <p id="player-message" data-t="building">The simulator files are being prepared.</p>
         <button id="start-player" type="button" class="button primary" data-t="start" hidden>Start simulator</button>

@@ -74,48 +74,45 @@ async function startPlayer() {
 }
 document.addEventListener("redt-language",syncLanguage);
 start.addEventListener("click",startPlayer);
-      const opening = document.querySelector("#opening");
-      const film = opening.querySelector("video");
-      const score = new Audio("StreamingAssets/REDT-opening-theme.mp3");
-      score.loop = true;
-      score.volume = 0.68;
-      const musicGestures = new AbortController();
-      function startMusic() {
-        if (musicGestures.signal.aborted) return;
-        score.play().then(() => musicGestures.abort()).catch(() => {});
-      }
-      // Retry audible playback on a gesture if the browser blocks it on entry.
-      for (const event of ["pointerdown", "click", "keydown"]) {
-        document.addEventListener(event, startMusic, { capture:true, signal:musicGestures.signal });
-      }
-      window.addEventListener("redt-main-menu", () => {
-        musicGestures.abort();
-        score.pause();
-        score.removeAttribute("src");
-        score.load();
-      }, { once:true });
+// One media clock for the entire opening film and its full-length score.
+// Downloads may run underneath, but Unity and the splash wait for this gate.
+const opening = document.querySelector("#opening");
+const film = opening.querySelector("video");
+const playFilm = document.querySelector("#film-play");
+const skipFilm = document.querySelector("#film-skip");
+if (language === "ja") {
+  playFilm.textContent = "▶ 音声付きで再生";
+  skipFilm.textContent = "オープニングをスキップ ›";
+}
 
-      function enterLab() {
-        if (opening.classList.contains("waiting")) return;
-        film.pause();
-        score.pause();
-        musicGestures.abort();
-        opening.classList.add("waiting");
-        document.querySelector("#film-skip").hidden = true;
-        finishIntro();
-      }
-      film.addEventListener("ended", enterLab);
-      film.addEventListener("error", enterLab);
-      document.querySelector("#film-skip").onclick = enterLab;
-      startMusic();
-      if (film.error || film.ended) enterLab();
-      else film.play().catch(error => {
-        if (error.name === "NotAllowedError") {
-          opening.addEventListener("click", () => film.play().catch(enterLab), { once:true });
-        } else if (error.name !== "AbortError") enterLab();
-      });
+function enterLab() {
+  if (opening.hidden) return;
+  film.pause();
+  opening.hidden = true;
+  status.hidden = false;
+  finishIntro();
+}
 
-fetch("player.json?v=df63e25c2db6").then(response => {
+async function playOpening() {
+  playFilm.hidden = true;
+  try {
+    await film.play();
+  } catch (error) {
+    if (opening.hidden) return;
+    if (film.error || error.name === "NotSupportedError") return enterLab();
+    // A browser that requires a gesture should wait on the poster at frame zero.
+    playFilm.hidden = false;
+  }
+}
+
+playFilm.addEventListener("click", playOpening);
+skipFilm.addEventListener("click", enterLab);
+film.addEventListener("ended", enterLab);
+film.addEventListener("error", enterLab);
+if (film.error) enterLab();
+else playOpening();
+
+fetch("player.json?v=cbd7a4176aa9").then(response => {
   if (!response.ok) throw new Error("No build manifest");
   return response.json();
 }).then(manifest => {
