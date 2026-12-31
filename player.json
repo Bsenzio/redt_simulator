@@ -1,0 +1,16 @@
+{
+  "loaderUrl": "runtime/e195eb188e3315/player.loader.js",
+  "frameworkUrl": "runtime/e195eb188e3315/player.framework.js.unityweb",
+  "codeUrl": "runtime/e195eb188e3315/player.wasm.unityweb",
+  "dataUrl": [
+    "runtime/e195eb188e3315/content-1.bin",
+    "runtime/e195eb188e3315/content-2.bin",
+    "runtime/e195eb188e3315/content-3.bin",
+    "runtime/e195eb188e3315/content-4.bin",
+    "runtime/e195eb188e3315/content-5.bin",
+    "runtime/e195eb188e3315/content-6.bin",
+    "runtime/e195eb188e3315/content-7.bin",
+    "runtime/e195eb188e3315/content-8.bin"
+  ],
+  "version": "1.0.e195eb188e3315"
+}
